@@ -5,38 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Yoho Login</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { background: linear-gradient(135deg, #667eea, #764ba2); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
-  .card { width: 100%; max-width: 420px; background: #fff; border-radius: 20px; padding: 28px 22px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
-  h2 { text-align: center; margin-bottom: 22px; color: #333; font-size: 24px; }
-  .sub { text-align: center; color: #777; margin-bottom: 20px; font-size: 14px; }
-  input, select, button { width: 100%; padding: 14px; margin-bottom: 14px; border: 1px solid #ddd; border-radius: 10px; font-size: 16px; background: #fafafa; }
-  input:focus, select:focus { outline: none; border-color: #667eea; background: #fff; }
-  button { background: #667eea; color: #fff; border: none; font-weight: 600; cursor: pointer; transition: background 0.2s; }
-  button:active { background: #5568d3; }
-  button:disabled { opacity: 0.6; }
-  .hidden { display: none; }
-  label { font-size: 13px; color: #555; margin-bottom: 4px; display: block; font-weight: 600; }
-  .msg { padding: 10px; border-radius: 8px; margin-bottom: 14px; font-size: 14px; display: none; }
-  .msg.err { background: #ffe0e0; color: #c00; display: block; }
-  .msg.ok { background: #e0ffe0; color: #080; display: block; }
-  .divider { text-align: center; color: #aaa; font-size: 12px; margin: 14px 0; }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  body{background:linear-gradient(135deg,#667eea,#764ba2);display:flex;justify-content:center;align-items:center;min-height:100vh;padding:16px}
+  .card{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:28px 22px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  h2{text-align:center;margin-bottom:22px;color:#333;font-size:24px}
+  .sub{text-align:center;color:#777;margin-bottom:20px;font-size:14px}
+  input,select,button{width:100%;padding:14px;margin-bottom:14px;border:1px solid #ddd;border-radius:10px;font-size:16px;background:#fafafa}
+  input:focus,select:focus{outline:none;border-color:#667eea;background:#fff}
+  button{background:#667eea;color:#fff;border:none;font-weight:600;cursor:pointer}
+  button:active{background:#5568d3}
+  button:disabled{opacity:.6}
+  .hidden{display:none}
+  label{font-size:13px;color:#555;margin-bottom:4px;display:block;font-weight:600}
+  .msg{padding:10px;border-radius:8px;margin-bottom:14px;font-size:14px;display:none}
+  .msg.err{background:#ffe0e0;color:#c00;display:block}
+  .msg.ok{background:#e0ffe0;color:#080;display:block}
 </style>
 </head>
 <body>
 <div class="card">
   <div id="msg" class="msg"></div>
-
-  <!-- LOGIN -->
   <div id="loginView">
     <h2>Yoho Login</h2>
     <p class="sub">Sign in with your phone number</p>
-    <input type="tel" id="phone" placeholder="Phone number" autocomplete="tel">
-    <input type="password" id="password" placeholder="Password" autocomplete="current-password">
+    <input type="tel" id="phone" placeholder="Phone number">
+    <input type="password" id="password" placeholder="Password">
     <button id="loginBtn" onclick="doLogin()">Login</button>
   </div>
-
-  <!-- APPLY -->
   <div id="applyView" class="hidden">
     <h2>Apply Now</h2>
     <p class="sub">Become a Reseller or Official Host</p>
@@ -54,83 +49,47 @@
     <button id="applyBtn" onclick="doApply()">Submit Application</button>
   </div>
 </div>
-
 <script>
-  const API = 'https://yoho-backend-xxxx.onrender.com'; // <-- PUT YOUR RENDER URL HERE
-  let userId = null;
-
-  function showMsg(text, type) {
-    const el = document.getElementById('msg');
-    el.textContent = text;
-    el.className = 'msg ' + type;
-    setTimeout(() => { el.className = 'msg'; }, 5000);
-  }
-
-  async function doLogin() {
-    const phone = document.getElementById('phone').value.trim();
-    const password = document.getElementById('password').value;
-    if (!phone || !password) return showMsg('Enter phone and password', 'err');
-
-    const btn = document.getElementById('loginBtn');
-    btn.disabled = true; btn.textContent = 'Logging in...';
-
-    try {
-      const res = await fetch(API + '/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone, password })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Login failed');
-
-      userId = data.userId;
-      document.getElementById('loginView').classList.add('hidden');
-      document.getElementById('applyView').classList.remove('hidden');
-    } catch (e) {
-      showMsg(e.message, 'err');
-    } finally {
-      btn.disabled = false; btn.textContent = 'Login';
-    }
-  }
-
-  async function doApply() {
-    const idCardFile = document.getElementById('idCard').files[0];
-    const selfieFile = document.getElementById('selfie').files[0];
-    const fullName = document.getElementById('fullName').value.trim();
-    const whatsapp = document.getElementById('whatsapp').value.trim();
-    const email = document.getElementById('email').value.trim();
-
-    if (!fullName || !whatsapp || !email) return showMsg('Fill all fields', 'err');
-    if (!idCardFile || !selfieFile) return showMsg('Upload both pictures', 'err');
-
-    const fd = new FormData();
-    fd.append('userId', userId);
-    fd.append('type', document.getElementById('type').value);
-    fd.append('fullName', fullName);
-    fd.append('whatsapp', whatsapp);
-    fd.append('email', email);
-    fd.append('idCard', idCardFile);
-    fd.append('selfie', selfieFile);
-
-    const btn = document.getElementById('applyBtn');
-    btn.disabled = true; btn.textContent = 'Submitting...';
-
-    try {
-      const res = await fetch(API + '/api/apply', { method: 'POST', body: fd });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Submit failed');
-      showMsg('Application submitted successfully!', 'ok');
-      document.getElementById('fullName').value = '';
-      document.getElementById('whatsapp').value = '';
-      document.getElementById('email').value = '';
-      document.getElementById('idCard').value = '';
-      document.getElementById('selfie').value = '';
-    } catch (e) {
-      showMsg(e.message, 'err');
-    } finally {
-      btn.disabled = false; btn.textContent = 'Submit Application';
-    }
-  }
+const API = 'https://yoho-backend-zau9.onrender.com';
+let userId = null;
+function showMsg(t,k){const el=document.getElementById('msg');el.textContent=t;el.className='msg '+k;setTimeout(()=>el.className='msg',5000);}
+async function doLogin(){
+  const phone=document.getElementById('phone').value.trim();
+  const password=document.getElementById('password').value;
+  if(!phone||!password)return showMsg('Enter phone and password','err');
+  const b=document.getElementById('loginBtn');b.disabled=true;b.textContent='Logging in...';
+  try{
+    const res=await fetch(API+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,password})});
+    const d=await res.json();
+    if(!res.ok)throw new Error(d.error||'Login failed');
+    userId=d.userId;
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('applyView').classList.remove('hidden');
+  }catch(e){showMsg(e.message,'err');}
+  finally{b.disabled=false;b.textContent='Login';}
+}
+async function doApply(){
+  const idCardFile=document.getElementById('idCard').files[0];
+  const selfieFile=document.getElementById('selfie').files[0];
+  const fullName=document.getElementById('fullName').value.trim();
+  const whatsapp=document.getElementById('whatsapp').value.trim();
+  const email=document.getElementById('email').value.trim();
+  if(!fullName||!whatsapp||!email)return showMsg('Fill all fields','err');
+  if(!idCardFile||!selfieFile)return showMsg('Upload both pictures','err');
+  const fd=new FormData();
+  fd.append('userId',userId);fd.append('type',document.getElementById('type').value);
+  fd.append('fullName',fullName);fd.append('whatsapp',whatsapp);fd.append('email',email);
+  fd.append('idCard',idCardFile);fd.append('selfie',selfieFile);
+  const b=document.getElementById('applyBtn');b.disabled=true;b.textContent='Submitting...';
+  try{
+    const res=await fetch(API+'/api/apply',{method:'POST',body:fd});
+    const d=await res.json();
+    if(!res.ok)throw new Error(d.error||'Submit failed');
+    showMsg('Application submitted successfully!','ok');
+    ['fullName','whatsapp','email','idCard','selfie'].forEach(id=>document.getElementById(id).value='');
+  }catch(e){showMsg(e.message,'err');}
+  finally{b.disabled=false;b.textContent='Submit Application';}
+}
 </script>
 </body>
 </html>
