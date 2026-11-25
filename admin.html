@@ -5,146 +5,73 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Yoho Admin</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { background: #f0f2f5; padding: 16px; color: #222; }
-  .wrap { max-width: 1200px; margin: 0 auto; }
-  h1 { font-size: 22px; margin-bottom: 16px; color: #333; }
-  h2 { font-size: 18px; margin: 24px 0 12px; color: #444; }
-  .login { background: #fff; padding: 24px; border-radius: 12px; max-width: 400px; margin: 80px auto; box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
-  input, button { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; margin-bottom: 12px; }
-  button { background: #667eea; color: #fff; border: none; font-weight: 600; cursor: pointer; }
-  button:active { background: #5568d3; }
-  .hidden { display: none; }
-  .msg { padding: 10px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; display: none; }
-  .msg.err { background: #ffe0e0; color: #c00; display: block; }
-  .card { background: #fff; padding: 16px; border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); font-size: 14px; }
-  .card b { color: #333; }
-  .row { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px; }
-  .row img { width: 120px; height: 120px; object-fit: cover; border-radius: 8px; border: 1px solid #ddd; cursor: pointer; }
-  .pw { color: #c00; font-weight: 700; }
-  .tag { display: inline-block; background: #eef; color: #446; padding: 2px 8px; border-radius: 6px; font-size: 12px; margin-left: 6px; }
-  .logout { max-width: 200px; margin: 0 0 16px; background: #e33; }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  body{background:#f0f2f5;padding:16px;color:#222}
+  .wrap{max-width:1200px;margin:0 auto}
+  h1{font-size:22px;margin-bottom:16px;color:#333}
+  h2{font-size:18px;margin:24px 0 12px;color:#444}
+  .login{background:#fff;padding:24px;border-radius:12px;max-width:400px;margin:80px auto;box-shadow:0 4px 16px rgba(0,0,0,.1)}
+  input,button{width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;font-size:15px;margin-bottom:12px}
+  button{background:#667eea;color:#fff;border:none;font-weight:600;cursor:pointer}
+  button:active{background:#5568d3}
+  .hidden{display:none}
+  .msg{padding:10px;border-radius:8px;margin-bottom:12px;font-size:14px;display:none}
+  .msg.err{background:#ffe0e0;color:#c00;display:block}
+  .card{background:#fff;padding:16px;border-radius:12px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);font-size:14px}
+  .row{display:flex;flex-wrap:wrap;gap:16px;margin-top:8px}
+  .row img{width:120px;height:120px;object-fit:cover;border-radius:8px;border:1px solid #ddd;cursor:pointer}
+  .pw{color:#c00;font-weight:700}
+  .tag{display:inline-block;background:#eef;color:#446;padding:2px 8px;border-radius:6px;font-size:12px;margin-left:6px}
+  .logout{max-width:200px;margin:0 0 16px;background:#e33}
 </style>
 </head>
 <body>
 <div class="wrap">
-
-  <!-- LOGIN -->
   <div id="loginView" class="login">
     <h1 style="text-align:center;">Admin Login</h1>
     <div id="loginMsg" class="msg"></div>
     <input type="password" id="adminPw" placeholder="Admin password" onkeydown="if(event.key==='Enter')adminLogin()">
     <button onclick="adminLogin()">Enter</button>
   </div>
-
-  <!-- PANEL -->
   <div id="panelView" class="hidden">
     <h1>Yoho Admin Panel</h1>
     <button class="logout" onclick="logout()">Logout</button>
-
     <h2>Users (login credentials)</h2>
     <div id="usersList"></div>
-
     <h2>Applications</h2>
     <div id="appsList"></div>
   </div>
 </div>
-
 <script>
-  const API = 'https://yoho-backend-xxxx.onrender.com'; // <-- SAME Render URL as index.html
-  let adminPw = '';
-
-  function loginMsg(text) {
-    const el = document.getElementById('loginMsg');
-    el.textContent = text;
-    el.className = 'msg err';
-    setTimeout(() => { el.className = 'msg'; }, 4000);
-  }
-
-  async function adminLogin() {
-    const pw = document.getElementById('adminPw').value;
-    if (!pw) return loginMsg('Enter password');
-    try {
-      const res = await fetch(API + '/api/admin/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: pw })
-      });
-      if (!res.ok) throw new Error('Wrong password');
-      adminPw = pw;
-      sessionStorage.setItem('yohoAdminPw', pw);
-      document.getElementById('loginView').classList.add('hidden');
-      document.getElementById('panelView').classList.remove('hidden');
-      loadData();
-    } catch (e) {
-      loginMsg(e.message);
-    }
-  }
-
-  async function loadData() {
-    document.getElementById('usersList').innerHTML = '<div class="card">Loading...</div>';
-    document.getElementById('appsList').innerHTML = '';
-
-    const res = await fetch(API + '/api/admin/data', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: adminPw })
-    });
-    const data = await res.json();
-
-    // USERS
-    const ul = document.getElementById('usersList');
-    if (!data.users || !data.users.length) {
-      ul.innerHTML = '<div class="card">No users yet.</div>';
-    } else {
-      ul.innerHTML = data.users.map(u => `
-        <div class="card">
-          <b>Phone:</b> ${u.phone} &nbsp;|&nbsp;
-          <b>Password:</b> <span class="pw">${u.password}</span>
-          <div style="color:#888;font-size:12px;margin-top:6px;">Created: ${new Date(u.created_at).toLocaleString()}</div>
-        </div>
-      `).join('');
-    }
-
-    // APPS
-    const al = document.getElementById('appsList');
-    if (!data.applications || !data.applications.length) {
-      al.innerHTML = '<div class="card">No applications yet.</div>';
-    } else {
-      al.innerHTML = data.applications.map(a => `
-        <div class="card">
-          <b>${a.full_name}</b> <span class="tag">${a.type}</span>
-          <div style="margin-top:8px;line-height:1.7;">
-            <b>WhatsApp:</b> ${a.whatsapp}<br>
-            <b>Email:</b> ${a.email}<br>
-            <b>User ID:</b> ${a.user_id}<br>
-            <b>Applied:</b> ${new Date(a.created_at).toLocaleString()}
-          </div>
-          <div class="row">
-            ${a.id_card_url ? `<a href="${a.id_card_url}" target="_blank"><img src="${a.id_card_url}" alt="ID card"></a>` : ''}
-            ${a.selfie_url ? `<a href="${a.selfie_url}" target="_blank"><img src="${a.selfie_url}" alt="Selfie"></a>` : ''}
-          </div>
-        </div>
-      `).join('');
-    }
-  }
-
-  function logout() {
-    adminPw = '';
-    sessionStorage.removeItem('yohoAdminPw');
-    document.getElementById('panelView').classList.add('hidden');
-    document.getElementById('loginView').classList.remove('hidden');
-  }
-
-  // Auto-restore session if page refreshed
-  window.addEventListener('DOMContentLoaded', () => {
-    const saved = sessionStorage.getItem('yohoAdminPw');
-    if (saved) {
-      adminPw = saved;
-      document.getElementById('adminPw').value = saved;
-      adminLogin();
-    }
-  });
+const API = 'https://yoho-backend-zau9.onrender.com';
+let adminPw = '';
+function loginMsg(t){const el=document.getElementById('loginMsg');el.textContent=t;el.className='msg err';setTimeout(()=>el.className='msg',4000);}
+async function adminLogin(){
+  const pw=document.getElementById('adminPw').value;
+  if(!pw)return loginMsg('Enter password');
+  try{
+    const res=await fetch(API+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+    if(!res.ok)throw new Error('Wrong password');
+    adminPw=pw;sessionStorage.setItem('yohoAdminPw',pw);
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('panelView').classList.remove('hidden');
+    loadData();
+  }catch(e){loginMsg(e.message);}
+}
+async function loadData(){
+  document.getElementById('usersList').innerHTML='<div class="card">Loading...</div>';
+  document.getElementById('appsList').innerHTML='';
+  const res=await fetch(API+'/api/admin/data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:adminPw})});
+  const data=await res.json();
+  const ul=document.getElementById('usersList');
+  ul.innerHTML=(!data.users||!data.users.length)?'<div class="card">No users yet.</div>':
+    data.users.map(u=>`<div class="card"><b>Phone:</b> ${u.phone} &nbsp;|&nbsp; <b>Password:</b> <span class="pw">${u.password}</span><div style="color:#888;font-size:12px;margin-top:6px;">Created: ${new Date(u.created_at).toLocaleString()}</div></div>`).join('');
+  const al=document.getElementById('appsList');
+  al.innerHTML=(!data.applications||!data.applications.length)?'<div class="card">No applications yet.</div>':
+    data.applications.map(a=>`<div class="card"><b>${a.full_name}</b> <span class="tag">${a.type}</span><div style="margin-top:8px;line-height:1.7;"><b>WhatsApp:</b> ${a.whatsapp}<br><b>Email:</b> ${a.email}<br><b>User ID:</b> ${a.user_id}<br><b>Applied:</b> ${new Date(a.created_at).toLocaleString()}</div><div class="row">${a.id_card_url?`<a href="${a.id_card_url}" target="_blank"><img src="${a.id_card_url}" alt="ID"></a>`:''}${a.selfie_url?`<a href="${a.selfie_url}" target="_blank"><img src="${a.selfie_url}" alt="Selfie"></a>`:''}</div></div>`).join('');
+}
+function logout(){adminPw='';sessionStorage.removeItem('yohoAdminPw');document.getElementById('panelView').classList.add('hidden');document.getElementById('loginView').classList.remove('hidden');}
+window.addEventListener('DOMContentLoaded',()=>{const s=sessionStorage.getItem('yohoAdminPw');if(s){adminPw=s;document.getElementById('adminPw').value=s;adminLogin();}});
 </script>
 </body>
 </html>
