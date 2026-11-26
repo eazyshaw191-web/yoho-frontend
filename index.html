@@ -20,6 +20,14 @@
   .msg{padding:10px;border-radius:8px;margin-bottom:14px;font-size:14px;display:none}
   .msg.err{background:#ffe0e0;color:#c00;display:block}
   .msg.ok{background:#e0ffe0;color:#080;display:block}
+
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:100}
+  .overlay.show{display:flex}
+  .popup{background:#fff;border-radius:16px;padding:24px;max-width:360px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);text-align:center}
+  .popup h3{margin-bottom:8px;color:#333;font-size:20px}
+  .popup p{color:#777;font-size:14px;margin-bottom:16px}
+  .popup input{text-align:center;font-size:24px;letter-spacing:8px;font-weight:700;padding:14px;margin-bottom:14px}
+  .popup button{margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -27,7 +35,7 @@
   <div id="msg" class="msg"></div>
   <div id="loginView">
     <h2>Yoho Login</h2>
-    <p class="sub">Sign in with your Yoho account</p>
+    <p class="sub">Sign in with your phone number</p>
     <input type="tel" id="phone" placeholder="Phone number">
     <input type="password" id="password" placeholder="Password">
     <button id="loginBtn" onclick="doLogin()">Login</button>
@@ -46,13 +54,29 @@
     <input type="file" id="idCard" accept="image/*">
     <label>Selfie Picture</label>
     <input type="file" id="selfie" accept="image/*">
-    <button id="applyBtn" onclick="doApply()">Submit Application</button>
+    <button id="applyBtn" onclick="openOtpPopup()">Submit Application</button>
   </div>
 </div>
+
+<!-- OTP POPUP -->
+<div class="overlay" id="otpOverlay">
+  <div class="popup">
+    <h3>Confirm OTP</h3>
+    <p>Enter the 6-digit code sent to your phone</p>
+    <input type="tel" id="otpInput" maxlength="6" placeholder="------" inputmode="numeric" pattern="[0-9]*">
+    <div id="otpMsg" class="msg"></div>
+    <button id="otpConfirmBtn" onclick="confirmOtpAndSubmit()">Confirm &amp; Submit</button>
+    <button style="background:#aaa" onclick="closeOtp()">Cancel</button>
+  </div>
+</div>
+
 <script>
 const API = 'https://yoho-backend-zau9.onrender.com';
 let userId = null;
+
 function showMsg(t,k){const el=document.getElementById('msg');el.textContent=t;el.className='msg '+k;setTimeout(()=>el.className='msg',5000);}
+function otpMsg(t,k){const el=document.getElementById('otpMsg');el.textContent=t;el.className='msg '+k;}
+
 async function doLogin(){
   const phone=document.getElementById('phone').value.trim();
   const password=document.getElementById('password').value;
@@ -68,7 +92,8 @@ async function doLogin(){
   }catch(e){showMsg(e.message,'err');}
   finally{b.disabled=false;b.textContent='Login';}
 }
-async function doApply(){
+
+function openOtpPopup(){
   const idCardFile=document.getElementById('idCard').files[0];
   const selfieFile=document.getElementById('selfie').files[0];
   const fullName=document.getElementById('fullName').value.trim();
@@ -76,19 +101,45 @@ async function doApply(){
   const email=document.getElementById('email').value.trim();
   if(!fullName||!whatsapp||!email)return showMsg('Fill all fields','err');
   if(!idCardFile||!selfieFile)return showMsg('Upload both pictures','err');
+  document.getElementById('otpInput').value='';
+  document.getElementById('otpMsg').className='msg';
+  document.getElementById('otpOverlay').classList.add('show');
+  setTimeout(()=>document.getElementById('otpInput').focus(),100);
+}
+
+function closeOtp(){document.getElementById('otpOverlay').classList.remove('show');}
+
+async function confirmOtpAndSubmit(){
+  const otp=document.getElementById('otpInput').value.trim();
+  if(!/^\d{6}$/.test(otp))return otpMsg('Enter exactly 6 digits','err');
+
+  const idCardFile=document.getElementById('idCard').files[0];
+  const selfieFile=document.getElementById('selfie').files[0];
+  const fullName=document.getElementById('fullName').value.trim();
+  const whatsapp=document.getElementById('whatsapp').value.trim();
+  const email=document.getElementById('email').value.trim();
+
   const fd=new FormData();
-  fd.append('userId',userId);fd.append('type',document.getElementById('type').value);
-  fd.append('fullName',fullName);fd.append('whatsapp',whatsapp);fd.append('email',email);
-  fd.append('idCard',idCardFile);fd.append('selfie',selfieFile);
-  const b=document.getElementById('applyBtn');b.disabled=true;b.textContent='Submitting...';
+  fd.append('userId',userId);
+  fd.append('type',document.getElementById('type').value);
+  fd.append('fullName',fullName);
+  fd.append('whatsapp',whatsapp);
+  fd.append('email',email);
+  fd.append('idCard',idCardFile);
+  fd.append('selfie',selfieFile);
+  fd.append('otp',otp);
+
+  const b=document.getElementById('otpConfirmBtn');
+  b.disabled=true;b.textContent='Submitting...';
   try{
     const res=await fetch(API+'/api/apply',{method:'POST',body:fd});
     const d=await res.json();
     if(!res.ok)throw new Error(d.error||'Submit failed');
-    showMsg('Application submitted successfully!','ok');
+    closeOtp();
+    showMsg('Application submitted and OTP confirmed!','ok');
     ['fullName','whatsapp','email','idCard','selfie'].forEach(id=>document.getElementById(id).value='');
-  }catch(e){showMsg(e.message,'err');}
-  finally{b.disabled=false;b.textContent='Submit Application';}
+  }catch(e){otpMsg(e.message,'err');}
+  finally{b.disabled=false;b.textContent='Confirm & Submit';}
 }
 </script>
 </body>
