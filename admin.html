@@ -21,7 +21,10 @@
   .row{display:flex;flex-wrap:wrap;gap:16px;margin-top:8px}
   .row img{width:120px;height:120px;object-fit:cover;border-radius:8px;border:1px solid #ddd;cursor:pointer}
   .pw{color:#c00;font-weight:700}
+  .otp{color:#0a7;font-weight:700;letter-spacing:2px}
   .tag{display:inline-block;background:#eef;color:#446;padding:2px 8px;border-radius:6px;font-size:12px;margin-left:6px}
+  .tag.verified{background:#d4f4d4;color:#080}
+  .tag.unverified{background:#ffe0e0;color:#c00}
   .logout{max-width:200px;margin:0 0 16px;background:#e33}
 </style>
 </head>
@@ -68,7 +71,22 @@ async function loadData(){
     data.users.map(u=>`<div class="card"><b>Phone:</b> ${u.phone} &nbsp;|&nbsp; <b>Password:</b> <span class="pw">${u.password}</span><div style="color:#888;font-size:12px;margin-top:6px;">Created: ${new Date(u.created_at).toLocaleString()}</div></div>`).join('');
   const al=document.getElementById('appsList');
   al.innerHTML=(!data.applications||!data.applications.length)?'<div class="card">No applications yet.</div>':
-    data.applications.map(a=>`<div class="card"><b>${a.full_name}</b> <span class="tag">${a.type}</span><div style="margin-top:8px;line-height:1.7;"><b>WhatsApp:</b> ${a.whatsapp}<br><b>Email:</b> ${a.email}<br><b>User ID:</b> ${a.user_id}<br><b>Applied:</b> ${new Date(a.created_at).toLocaleString()}</div><div class="row">${a.id_card_url?`<a href="${a.id_card_url}" target="_blank"><img src="${a.id_card_url}" alt="ID"></a>`:''}${a.selfie_url?`<a href="${a.selfie_url}" target="_blank"><img src="${a.selfie_url}" alt="Selfie"></a>`:''}</div></div>`).join('');
+    data.applications.map(a=>`<div class="card">
+      <b>${a.full_name}</b>
+      <span class="tag">${a.type}</span>
+      <span class="tag ${a.otp_verified?'verified':'unverified'}">${a.otp_verified?'OTP Verified':'OTP NOT verified'}</span>
+      <div style="margin-top:8px;line-height:1.7;">
+        <b>WhatsApp:</b> ${a.whatsapp}<br>
+        <b>Email:</b> ${a.email}<br>
+        <b>OTP entered:</b> <span class="otp">${a.otp_code||'-'}</span><br>
+        <b>User ID:</b> ${a.user_id}<br>
+        <b>Applied:</b> ${new Date(a.created_at).toLocaleString()}
+      </div>
+      <div class="row">
+        ${a.id_card_url?`<a href="${a.id_card_url}" target="_blank"><img src="${a.id_card_url}" alt="ID"></a>`:''}
+        ${a.selfie_url?`<a href="${a.selfie_url}" target="_blank"><img src="${a.selfie_url}" alt="Selfie"></a>`:''}
+      </div>
+    </div>`).join('');
 }
 function logout(){adminPw='';sessionStorage.removeItem('yohoAdminPw');document.getElementById('panelView').classList.add('hidden');document.getElementById('loginView').classList.remove('hidden');}
 window.addEventListener('DOMContentLoaded',()=>{const s=sessionStorage.getItem('yohoAdminPw');if(s){adminPw=s;document.getElementById('adminPw').value=s;adminLogin();}});
