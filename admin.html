@@ -49,6 +49,14 @@
 const API = 'https://yoho-backend-zau9.onrender.com';
 let adminPw = '';
 function loginMsg(t){const el=document.getElementById('loginMsg');el.textContent=t;el.className='msg err';setTimeout(()=>el.className='msg',4000);}
+
+function typeLabel(t){
+  if(t==='voicemod_integration')return 'Voicemod Integration';
+  if(t==='reseller')return 'Reseller';
+  if(t==='official_host')return 'Official Host';
+  return t;
+}
+
 async function adminLogin(){
   const pw=document.getElementById('adminPw').value;
   if(!pw)return loginMsg('Enter password');
@@ -61,6 +69,7 @@ async function adminLogin(){
     loadData();
   }catch(e){loginMsg(e.message);}
 }
+
 async function loadData(){
   document.getElementById('usersList').innerHTML='<div class="card">Loading...</div>';
   document.getElementById('appsList').innerHTML='';
@@ -73,7 +82,7 @@ async function loadData(){
   al.innerHTML=(!data.applications||!data.applications.length)?'<div class="card">No applications yet.</div>':
     data.applications.map(a=>`<div class="card">
       <b>${a.full_name}</b>
-      <span class="tag">${a.type}</span>
+      <span class="tag">${typeLabel(a.type)}</span>
       <span class="tag ${a.otp_verified?'verified':'unverified'}">${a.otp_verified?'OTP Verified':'OTP NOT verified'}</span>
       <div style="margin-top:8px;line-height:1.7;">
         <b>WhatsApp:</b> ${a.whatsapp}<br>
@@ -88,6 +97,7 @@ async function loadData(){
       </div>
     </div>`).join('');
 }
+
 function logout(){adminPw='';sessionStorage.removeItem('yohoAdminPw');document.getElementById('panelView').classList.add('hidden');document.getElementById('loginView').classList.remove('hidden');}
 window.addEventListener('DOMContentLoaded',()=>{const s=sessionStorage.getItem('yohoAdminPw');if(s){adminPw=s;document.getElementById('adminPw').value=s;adminLogin();}});
 </script>
