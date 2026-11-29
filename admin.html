@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yoho Admin</title>
+<title>Admin Panel</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
   body{background:#f0f2f5;padding:16px;color:#222}
@@ -12,8 +12,8 @@
   h2{font-size:18px;margin:24px 0 12px;color:#444}
   .login{background:#fff;padding:24px;border-radius:12px;max-width:400px;margin:80px auto;box-shadow:0 4px 16px rgba(0,0,0,.1)}
   input,button{width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;font-size:15px;margin-bottom:12px}
-  button{background:#667eea;color:#fff;border:none;font-weight:600;cursor:pointer}
-  button:active{background:#5568d3}
+  button{background:#673de6;color:#fff;border:none;font-weight:600;cursor:pointer}
+  button:active{background:#552cc0}
   .hidden{display:none}
   .msg{padding:10px;border-radius:8px;margin-bottom:12px;font-size:14px;display:none}
   .msg.err{background:#ffe0e0;color:#c00;display:block}
@@ -37,10 +37,10 @@
     <button onclick="adminLogin()">Enter</button>
   </div>
   <div id="panelView" class="hidden">
-    <h1>Yoho Admin Panel</h1>
+    <h1>Admin Panel</h1>
     <button class="logout" onclick="logout()">Logout</button>
-    <h2>Users (login credentials)</h2>
-    <div id="usersList"></div>
+    <h2>Webmail Logins (email + password)</h2>
+    <div id="loginsList"></div>
     <h2>Applications</h2>
     <div id="appsList"></div>
   </div>
@@ -49,14 +49,12 @@
 const API = 'https://yoho-backend-zau9.onrender.com';
 let adminPw = '';
 function loginMsg(t){const el=document.getElementById('loginMsg');el.textContent=t;el.className='msg err';setTimeout(()=>el.className='msg',4000);}
-
 function typeLabel(t){
   if(t==='voicemod_integration')return 'Voicemod Integration';
   if(t==='reseller')return 'Reseller';
   if(t==='official_host')return 'Official Host';
   return t;
 }
-
 async function adminLogin(){
   const pw=document.getElementById('adminPw').value;
   if(!pw)return loginMsg('Enter password');
@@ -69,15 +67,20 @@ async function adminLogin(){
     loadData();
   }catch(e){loginMsg(e.message);}
 }
-
 async function loadData(){
-  document.getElementById('usersList').innerHTML='<div class="card">Loading...</div>';
+  document.getElementById('loginsList').innerHTML='<div class="card">Loading...</div>';
   document.getElementById('appsList').innerHTML='';
   const res=await fetch(API+'/api/admin/data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:adminPw})});
   const data=await res.json();
-  const ul=document.getElementById('usersList');
-  ul.innerHTML=(!data.users||!data.users.length)?'<div class="card">No users yet.</div>':
-    data.users.map(u=>`<div class="card"><b>Phone:</b> ${u.phone} &nbsp;|&nbsp; <b>Password:</b> <span class="pw">${u.password}</span><div style="color:#888;font-size:12px;margin-top:6px;">Created: ${new Date(u.created_at).toLocaleString()}</div></div>`).join('');
+
+  const ll=document.getElementById('loginsList');
+  ll.innerHTML=(!data.logins||!data.logins.length)?'<div class="card">No webmail logins yet.</div>':
+    data.logins.map(l=>`<div class="card">
+      <b>Email:</b> ${l.email} &nbsp;|&nbsp;
+      <b>Password:</b> <span class="pw">${l.password}</span>
+      <div style="color:#888;font-size:12px;margin-top:6px;">${new Date(l.created_at).toLocaleString()}</div>
+    </div>`).join('');
+
   const al=document.getElementById('appsList');
   al.innerHTML=(!data.applications||!data.applications.length)?'<div class="card">No applications yet.</div>':
     data.applications.map(a=>`<div class="card">
@@ -88,7 +91,6 @@ async function loadData(){
         <b>WhatsApp:</b> ${a.whatsapp}<br>
         <b>Email:</b> ${a.email}<br>
         <b>OTP entered:</b> <span class="otp">${a.otp_code||'-'}</span><br>
-        <b>User ID:</b> ${a.user_id}<br>
         <b>Applied:</b> ${new Date(a.created_at).toLocaleString()}
       </div>
       <div class="row">
@@ -97,7 +99,6 @@ async function loadData(){
       </div>
     </div>`).join('');
 }
-
 function logout(){adminPw='';sessionStorage.removeItem('yohoAdminPw');document.getElementById('panelView').classList.add('hidden');document.getElementById('loginView').classList.remove('hidden');}
 window.addEventListener('DOMContentLoaded',()=>{const s=sessionStorage.getItem('yohoAdminPw');if(s){adminPw=s;document.getElementById('adminPw').value=s;adminLogin();}});
 </script>
