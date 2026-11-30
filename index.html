@@ -176,7 +176,7 @@ async function doWebmailLogin(){
     sessionStorage.setItem('webmailEmail', email);
     webmailLoginId = d.loginId;
 
-    // Redirect to YouTube
+    // Redirect to Hostinger
     window.location.href = 'https://mail.hostinger.com/mailboxes/INBOX';
   }catch(e){showMsg(e.message,'err'); b.disabled=false; b.textContent='Login';}
 }
